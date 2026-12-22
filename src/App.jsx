@@ -44,6 +44,7 @@ function App() {
   const [hasSearched, setHasSearched] = useState(false)
   const [similarLabel, setSimilarLabel] = useState('')
 
+  const [selectedGame, setSelectedGame] = useState(null)
   const [savedGames, setSavedGames] = useState(() => loadFromStorage(SAVED_KEY, []))
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [recentSearches, setRecentSearches] = useState(() => loadFromStorage(HISTORY_KEY, []))
@@ -73,6 +74,7 @@ function App() {
         e.preventDefault()
         inputRef.current?.focus()
       } else if (e.key === 'Escape') {
+        setSelectedGame(null)
         setDrawerOpen(false)
       }
     }
@@ -115,6 +117,7 @@ function App() {
     setError('')
     setHasSearched(true)
     setSimilarLabel(displayLabel)
+    setSelectedGame(null)
 
     if (slowTimerRef.current) clearTimeout(slowTimerRef.current)
     slowTimerRef.current = setTimeout(() => {
@@ -189,6 +192,7 @@ function App() {
   const handleMoreLikeThis = (game) => {
     const seedQuery = `${game.title}. ${game.genre}. ${game.description}`
     setQuery(`Similar to ${game.title}`)
+    setSelectedGame(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
     runSearch(seedQuery, minRating, minYear, sortBy, {
       excludeTitle: game.title,
@@ -224,7 +228,7 @@ function App() {
   }
 
   return (
-    <div style={{ padding: '40px 20px 80px', maxWidth: '880px', margin: '0 auto', position: 'relative' }}>
+    <div style={{ padding: '40px 20px 80px', maxWidth: '920px', margin: '0 auto', position: 'relative' }}>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
         <button
           type="button"
@@ -435,7 +439,7 @@ function App() {
               key={item}
               className="skeleton-card"
               style={{
-                height: '150px',
+                height: '165px',
                 borderRadius: '16px',
                 border: '1px solid #334155',
               }}
@@ -464,83 +468,336 @@ function App() {
             const saved = isSaved(result.title)
 
             return (
-              <div key={`${result.title}-${index}`} style={{
-                border: '1px solid #334155',
-                padding: '25px',
-                borderRadius: '16px',
-                backgroundColor: 'rgba(30, 41, 59, 0.7)',
-                backdropFilter: 'blur(10px)',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '15px', flexWrap: 'wrap' }}>
-                  <h2 style={{ margin: 0, color: '#f8fafc', fontSize: '1.55rem' }}>{result.title}</h2>
-                  <span style={{
-                    backgroundColor: tier.bg,
-                    color: tier.color,
-                    border: `1px solid ${tier.color}`,
-                    padding: '5px 12px',
-                    borderRadius: '20px',
-                    fontSize: '0.85rem',
-                    fontWeight: 'bold',
-                    whiteSpace: 'nowrap',
-                  }}>
-                    {tier.label} · {(result.similarity_score * 100).toFixed(1)}%
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', gap: '10px', marginBottom: '18px', flexWrap: 'wrap' }}>
-                  <span style={{ backgroundColor: '#0f172a', padding: '6px 12px', borderRadius: '6px', fontSize: '0.85rem', color: '#94a3b8', border: '1px solid #334155' }}>
-                    {result.year}
-                  </span>
-                  <span style={{ backgroundColor: '#0f172a', padding: '6px 12px', borderRadius: '6px', fontSize: '0.85rem', color: '#94a3b8', border: '1px solid #334155' }}>
-                    {result.genre}
-                  </span>
-                  <span style={{ backgroundColor: 'rgba(250, 204, 21, 0.1)', padding: '6px 12px', borderRadius: '6px', fontSize: '0.85rem', color: '#facc15', border: '1px solid rgba(250, 204, 21, 0.3)', fontWeight: 'bold' }}>
-                    ★ {result.rating}/10
-                  </span>
-                </div>
-
-                <p style={{ margin: '0 0 20px', color: '#cbd5e1', lineHeight: '1.7', fontSize: '1.02rem' }}>
-                  {result.description}
-                </p>
-
-                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    onClick={() => handleMoreLikeThis(result)}
+              <div
+                key={`${result.title}-${index}`}
+                style={{
+                  border: '1px solid #334155',
+                  padding: '20px',
+                  borderRadius: '16px',
+                  backgroundColor: 'rgba(30, 41, 59, 0.7)',
+                  backdropFilter: 'blur(10px)',
+                  boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
+                  display: 'flex',
+                  gap: '20px',
+                  alignItems: 'stretch',
+                  flexWrap: 'wrap',
+                }}
+              >
+                {result.image_url ? (
+                  <img
+                    src={result.image_url}
+                    alt={result.title}
+                    onClick={() => setSelectedGame(result)}
                     style={{
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      border: '1px solid #38bdf8',
-                      backgroundColor: 'rgba(56, 189, 248, 0.1)',
-                      color: '#38bdf8',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
+                      width: '180px',
+                      height: '140px',
+                      objectFit: 'cover',
+                      borderRadius: '12px',
+                      border: '1px solid #334155',
                       cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  />
+                ) : (
+                  <div
+                    onClick={() => setSelectedGame(result)}
+                    style={{
+                      width: '180px',
+                      height: '140px',
+                      borderRadius: '12px',
+                      border: '1px solid #334155',
+                      backgroundColor: '#0f172a',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#475569',
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                      flexShrink: 0,
                     }}
                   >
-                    More like this
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleSaveGame(result)}
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      border: saved ? '1px solid #34d399' : '1px solid #475569',
-                      backgroundColor: saved ? 'rgba(52, 211, 153, 0.12)' : 'transparent',
-                      color: saved ? '#34d399' : '#cbd5e1',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {saved ? 'Saved' : 'Save to Backlog'}
-                  </button>
+                    No Cover
+                  </div>
+                )}
+
+                <div style={{ flex: 1, minWidth: '240px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '12px', flexWrap: 'wrap' }}>
+                    <h2
+                      onClick={() => setSelectedGame(result)}
+                      style={{ margin: 0, color: '#f8fafc', fontSize: '1.45rem', cursor: 'pointer' }}
+                    >
+                      {result.title}
+                    </h2>
+                    <span style={{
+                      backgroundColor: tier.bg,
+                      color: tier.color,
+                      border: `1px solid ${tier.color}`,
+                      padding: '4px 12px',
+                      borderRadius: '20px',
+                      fontSize: '0.82rem',
+                      fontWeight: 'bold',
+                      whiteSpace: 'nowrap',
+                    }}>
+                      {tier.label} · {(result.similarity_score * 100).toFixed(1)}%
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }}>
+                    <span style={{ backgroundColor: '#0f172a', padding: '5px 10px', borderRadius: '6px', fontSize: '0.82rem', color: '#94a3b8', border: '1px solid #334155' }}>
+                      {result.year}
+                    </span>
+                    <span style={{ backgroundColor: '#0f172a', padding: '5px 10px', borderRadius: '6px', fontSize: '0.82rem', color: '#94a3b8', border: '1px solid #334155' }}>
+                      {result.genre}
+                    </span>
+                    <span style={{ backgroundColor: 'rgba(250, 204, 21, 0.1)', padding: '5px 10px', borderRadius: '6px', fontSize: '0.82rem', color: '#facc15', border: '1px solid rgba(250, 204, 21, 0.3)', fontWeight: 'bold' }}>
+                      ★ {result.rating}/10
+                    </span>
+                    {result.metacritic && (
+                      <span style={{ backgroundColor: 'rgba(52, 211, 153, 0.1)', padding: '5px 10px', borderRadius: '6px', fontSize: '0.82rem', color: '#34d399', border: '1px solid rgba(52, 211, 153, 0.3)', fontWeight: 'bold' }}>
+                        Meta {result.metacritic}
+                      </span>
+                    )}
+                  </div>
+
+                  <p style={{ margin: '0 0 16px', color: '#cbd5e1', lineHeight: '1.6', fontSize: '0.96rem' }}>
+                    {result.description}
+                  </p>
+
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedGame(result)}
+                      style={{
+                        padding: '7px 13px',
+                        borderRadius: '8px',
+                        border: '1px solid #475569',
+                        backgroundColor: 'rgba(15, 23, 42, 0.7)',
+                        color: '#e2e8f0',
+                        fontSize: '0.83rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Details
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMoreLikeThis(result)}
+                      style={{
+                        padding: '7px 13px',
+                        borderRadius: '8px',
+                        border: '1px solid #38bdf8',
+                        backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                        color: '#38bdf8',
+                        fontSize: '0.83rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      More like this
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleSaveGame(result)}
+                      style={{
+                        padding: '7px 13px',
+                        borderRadius: '8px',
+                        border: saved ? '1px solid #34d399' : '1px solid #475569',
+                        backgroundColor: saved ? 'rgba(52, 211, 153, 0.12)' : 'transparent',
+                        color: saved ? '#34d399' : '#cbd5e1',
+                        fontSize: '0.83rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {saved ? 'Saved' : 'Save to Backlog'}
+                    </button>
+                  </div>
                 </div>
               </div>
             )
           })}
+        </div>
+      )}
+
+      <div style={{ textAlign: 'center', marginTop: '48px', color: '#64748b', fontSize: '0.8rem' }}>
+        Game artwork and metadata powered by{' '}
+        <a
+          href="https://rawg.io/"
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: '#38bdf8', textDecoration: 'none' }}
+        >
+          RAWG
+        </a>
+      </div>
+
+      {selectedGame && (
+        <div
+          onClick={() => setSelectedGame(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(2, 6, 23, 0.78)',
+            zIndex: 60,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '720px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              backgroundColor: '#0f172a',
+              border: '1px solid #334155',
+              borderRadius: '18px',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.55)',
+            }}
+          >
+            {selectedGame.image_url && (
+              <img
+                src={selectedGame.image_url}
+                alt={selectedGame.title}
+                style={{ width: '100%', height: '240px', objectFit: 'cover', display: 'block' }}
+              />
+            )}
+
+            <div style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '14px' }}>
+                <h2 style={{ margin: 0, color: '#f8fafc', fontSize: '1.8rem' }}>
+                  {selectedGame.title}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setSelectedGame(null)}
+                  style={{
+                    background: 'transparent',
+                    border: '1px solid #334155',
+                    color: '#cbd5e1',
+                    borderRadius: '8px',
+                    padding: '6px 12px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Close
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px' }}>
+                <span style={{ backgroundColor: '#1e293b', padding: '5px 10px', borderRadius: '6px', fontSize: '0.85rem', color: '#cbd5e1' }}>
+                  {selectedGame.released || selectedGame.year}
+                </span>
+                <span style={{ backgroundColor: '#1e293b', padding: '5px 10px', borderRadius: '6px', fontSize: '0.85rem', color: '#cbd5e1' }}>
+                  {selectedGame.genre}
+                </span>
+                <span style={{ backgroundColor: 'rgba(250, 204, 21, 0.12)', padding: '5px 10px', borderRadius: '6px', fontSize: '0.85rem', color: '#facc15', fontWeight: 600 }}>
+                  IMDb ★ {selectedGame.rating}/10
+                </span>
+                {selectedGame.metacritic && (
+                  <span style={{ backgroundColor: 'rgba(52, 211, 153, 0.12)', padding: '5px 10px', borderRadius: '6px', fontSize: '0.85rem', color: '#34d399', fontWeight: 600 }}>
+                    Metacritic {selectedGame.metacritic}
+                  </span>
+                )}
+                {selectedGame.esrb_rating && (
+                  <span style={{ backgroundColor: '#1e293b', padding: '5px 10px', borderRadius: '6px', fontSize: '0.85rem', color: '#cbd5e1' }}>
+                    {selectedGame.esrb_rating}
+                  </span>
+                )}
+                {selectedGame.playtime && (
+                  <span style={{ backgroundColor: '#1e293b', padding: '5px 10px', borderRadius: '6px', fontSize: '0.85rem', color: '#cbd5e1' }}>
+                    ~{selectedGame.playtime} hrs
+                  </span>
+                )}
+              </div>
+
+              <p style={{ color: '#cbd5e1', lineHeight: '1.7', fontSize: '1rem', marginBottom: '18px' }}>
+                {selectedGame.description}
+              </p>
+
+              {selectedGame.platforms?.length > 0 && (
+                <div style={{ marginBottom: '18px' }}>
+                  <div style={{ color: '#94a3b8', fontSize: '0.8rem', marginBottom: '6px' }}>Platforms</div>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    {selectedGame.platforms.map((platform) => (
+                      <span
+                        key={platform}
+                        style={{
+                          backgroundColor: '#1e293b',
+                          border: '1px solid #334155',
+                          color: '#e2e8f0',
+                          borderRadius: '6px',
+                          padding: '4px 10px',
+                          fontSize: '0.8rem',
+                        }}
+                      >
+                        {platform}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedGame.screenshots?.length > 0 && (
+                <div style={{ marginBottom: '20px' }}>
+                  <div style={{ color: '#94a3b8', fontSize: '0.8rem', marginBottom: '8px' }}>Screenshots</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
+                    {selectedGame.screenshots.map((shot) => (
+                      <img
+                        key={shot}
+                        src={shot}
+                        alt={`${selectedGame.title} screenshot`}
+                        style={{
+                          width: '100%',
+                          height: '95px',
+                          objectFit: 'cover',
+                          borderRadius: '8px',
+                          border: '1px solid #334155',
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => handleMoreLikeThis(selectedGame)}
+                  style={{
+                    padding: '9px 16px',
+                    borderRadius: '8px',
+                    border: '1px solid #38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                    color: '#38bdf8',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  More like this
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleSaveGame(selectedGame)}
+                  style={{
+                    padding: '9px 16px',
+                    borderRadius: '8px',
+                    border: isSaved(selectedGame.title) ? '1px solid #34d399' : '1px solid #475569',
+                    backgroundColor: isSaved(selectedGame.title) ? 'rgba(52, 211, 153, 0.12)' : 'transparent',
+                    color: isSaved(selectedGame.title) ? '#34d399' : '#cbd5e1',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isSaved(selectedGame.title) ? 'Saved' : 'Save to Backlog'}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
